@@ -32,6 +32,15 @@ parser.add_argument(
 )
 
 parser.add_argument(
+    "-l",
+    "--length",
+    type=int,
+    action="store",
+    default=1000,
+    help="Max protein length"
+)
+
+parser.add_argument(
     "-f",
     "--output_filename",
     type=str,
@@ -63,7 +72,7 @@ else:
 # This is the maximum protein size that will be allowed. Must be
 # decided beforehand what the model's maximum allowed protein
 # size will be.
-MAX_SIZE = 3000
+MAX_SIZE = args.length
 seq_dct = seq_process(fasta_file, MAX_SIZE)
 
 outf = os.path.join(odir, fname)

@@ -53,6 +53,8 @@ if args.output_filename is None:
 else:
     fname = args.output_filename
 
+fname2 = f"{fname}.seqlen.pkl"
+
 from promiselib.Utils import savePickle, seq_process_type2
 from promiselib.RunUtils import ModelLoad
 
@@ -60,9 +62,10 @@ from promiselib.RunUtils import ModelLoad
 def seqemb_get(fa_f):
     mod = ModelLoad()
     seqemb_mod = mod.seqemb_model_get()
-    seq_keys, seq_inds = seq_process_type2(fa_f, mod.max_prot_size)
+    seq_keys, seq_inds, seq_lens = seq_process_type2(fa_f, mod.max_prot_size)
+    print("Computing Sequence embedding")
     tmp = seqemb_mod.predict([seq_inds])
-    dat = {seq_keys[i]: tmp[i] for i in range(len(seq_keys))}
+    dat = {seq_keys[i]: {'emb': tmp[i], 'len': seq_lens[i]} for i in range(len(seq_keys))}
     del tmp
     del seq_keys
     del seq_inds

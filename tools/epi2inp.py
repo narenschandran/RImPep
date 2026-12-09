@@ -34,6 +34,17 @@ parser.add_argument(
     help="Output file name (without directory)",
 )
 
+
+parser.add_argument(
+    "-l",
+    "--length",
+    type=int,
+    action="store",
+    default=1000,
+    help="Maximum protein length"
+)
+
+
 args = parser.parse_args()
 
 
@@ -56,7 +67,7 @@ else:
 from promiselib.Utils import savePickle, episcan_read
 
 
-MAX_SIZE  = 3000
+MAX_SIZE  = args.length
 KMER_SIZE = 9
 epi_dct   = episcan_read(scan_file, MAX_SIZE, KMER_SIZE)
 

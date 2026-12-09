@@ -66,7 +66,7 @@ if os.path.exists(outf) and (not args.force):
 with open(al_f, "r") as fcon:
     alleles = [line.strip() for line in  fcon.readlines()]
 
-with open(os.path.join(projroot, 'prereq', 'allowed-genes.txt'), 'r') as fcon:
+with open(os.path.join(projroot, 'prereq', 'allowed-genes-2.txt'), 'r') as fcon:
     allowed_genes = [line.strip() for line in fcon]
 
 
@@ -96,17 +96,20 @@ for allele in alleles:
     hla_emb_f   = os.path.join(args.hla_embeddings_dir, f"{allele_str}.hlascanemb.pkl")
     hla_emb     = readPickle(hla_emb_f)
     tpm_lst     = []
+    len_lst     = []
     seq_lst     = []
     hla_lst     = []
     for gene in genes:
         tpm_lst.append(tpm_dct[gene])
-        seq_lst.append(seq_emb[gene])
+        len_lst.append(seq_emb[gene]['len'])
+        seq_lst.append(seq_emb[gene]['emb'])
         hla_lst.append(hla_emb[gene])
 
     tpm_inp  = np.asarray(tpm_lst)
+    len_inp  = np.asarray(tpm_lst)
     seq_inp  = np.asarray(seq_lst)
     hla_inp  = np.asarray(hla_lst)
-    pred     = smod.predict([np.log1p(tpm_inp), seq_inp, hla_inp])
+    pred     = smod.predict([np.log1p(tpm_inp), np.log1p(len_inp), seq_inp, hla_inp])
     pred_lst.append(np.squeeze(pred))
 
 pred_datf = pd.DataFrame(np.transpose(np.asarray(pred_lst), (1, 0)))
