@@ -3,6 +3,7 @@ import sys
 import pickle
 import numpy as np
 import pandas as pd
+import re
 
 
 projroot = os.path.join(os.path.dirname(__file__), '..')
@@ -25,11 +26,13 @@ def allele_clean(y):
     v = y[0] + '-' + y[1] + '*' + y[2] + ':' + y[3]
     return v
 
+alist_f = os.path.join(projroot, 'data', 'tune-alleles.txt')
+alist = [re.sub("[*:]", "-", al.strip()) for al in open(alist_f).readlines()]
 hla_pkl_dir = scan_cache_dir
-hla_pkls   = {allele_clean(f) : os.path.join(hla_pkl_dir, f) for f in os.listdir(hla_pkl_dir) if f[-4:] == ".pkl"}
+hla_pkls   = {allele_clean(f) : os.path.join(hla_pkl_dir, f) for f in os.listdir(hla_pkl_dir) if f[-4:] == ".pkl" and re.sub("[.].+$", "", f) in alist}
 
 inp_dir = os.path.join(projroot, 'data', 'model-inputs')
-sp_ds = {d: os.path.join(inp_dir, d) for d in os.listdir(inp_dir)}
+sp_ds = {d: os.path.join(inp_dir, d) for d in ['train', 'val', 'test']}
 
 seq_f = os.path.join(seq_cache_dir, 'human-proteome-canonical.seq.pkl')
 
@@ -55,6 +58,7 @@ seq_dct = readPickle(seq_f)
 
 split_lst = {split_name: [] for split_name in sample_tune_ord.keys()}
 
+MAX_LEN = 1000
 out_dat = {}
 for split_name in sample_tune_ord.keys():
     base_d = sp_ds[split_name]
@@ -69,7 +73,9 @@ for split_name in sample_tune_ord.keys():
         print(sample_id)
 
         tpm_f = os.path.join(d, 'tpm.tsv')
-        dat = pd.read_csv(tpm_f, sep = '\t')
+        dat0 = pd.read_csv(tpm_f, sep = '\t')
+        l = dat0.gene.isin(seq_dct.keys())
+        dat = dat0[l]
 
 
         al_f  = os.path.join(d, 'alleles.txt')
@@ -83,8 +89,8 @@ for split_name in sample_tune_ord.keys():
             seq_lst.append(np.asarray([seq_dct[gene] for gene in dat.gene]))
             hla = []
             for gene in dat.gene:
-                hla1 = [float(x) for x in pad_arr(list(hla_dct[gene][:,0]), 3000)]
-                hla2 = [float(x) for x in pad_arr(list(hla_dct[gene][:,1]), 3000)]
+                hla1 = [float(x) for x in pad_arr(list(hla_dct[gene][:,0]), MAX_LEN)]
+                hla2 = [float(x) for x in pad_arr(list(hla_dct[gene][:,1]), MAX_LEN)]
                 hla.append(np.asarray([hla1, hla2]))
             hla_lst.append(np.transpose(np.asarray(hla), (0, 2, 1)))
             lab_lst.append(np.reshape(dat.label.values, (dat.shape[0], 1)))
@@ -109,10 +115,10 @@ for split_name in sample_tune_ord.keys():
 
 
 
-outf = os.path.join(model_inp_dir, 'p3000.pkl')
+outf = os.path.join(model_inp_dir, f'p{MAX_LEN}.pkl')
 savePickle(out_dat, outf)
 
 
 split_dat = {split_name: pd.concat(sp_dat, axis = 0) for split_name, sp_dat in split_lst.items()}
-tbl_outf = os.path.join(model_inp_dir, 'p3000-tables.pkl')
+tbl_outf = os.path.join(model_inp_dir, f'p{MAX_LEN}-tables.pkl')
 savePickle(split_dat, tbl_outf)

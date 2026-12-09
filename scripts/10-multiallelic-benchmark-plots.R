@@ -188,7 +188,7 @@ library(pheatmap)
 {
 svg(file.path(PLOTS_DIR, 'hlatals-all-auc.svg'),
     height = 7.2, width = 7.2)
-hlt_br  <- seq(0.75, 0.9, 0.005)
+hlt_br  <- seq(0.75, 0.88, 0.005)
 hlt_cl  <- rev(hcl.colors(length(hlt_br) - 1, "RdYlBu"))
 hlt_ncl <- matrix("black", ncol = ncol(hlt_mat), nrow = nrow(hlt_mat))
 hlt_ncl[hlt_mat > 0.87] <- "white"

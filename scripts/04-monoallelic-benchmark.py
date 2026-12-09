@@ -18,7 +18,7 @@ from promiselib.model import PROMISE
 from promiselib.Utils import readPickle
 from promiselib.RunUtils import readPickle, model_load
 
-MAX_PROTEIN_LEN = 3000
+MAX_PROTEIN_LEN = 1000
 fbase = f"p{MAX_PROTEIN_LEN}"
 pkl_file  = os.path.join(TUNE_DATA_DIR, f"{fbase}.pkl")
 data = readPickle(pkl_file)
@@ -29,8 +29,18 @@ dat_tbl = readPickle(tbl_pkl_file)
 
 BASE_TDIR = os.path.join(TUNE_RES_DIR, fbase)
 
+TDIRS = []
+for mname in os.listdir(BASE_TDIR):
+    base_mpath = os.path.join(BASE_TDIR, mname)
+    sds = [os.path.join(base_mpath, sd) for sd in os.listdir(base_mpath)]
+    perfs = []
+    for mpath in sds:
+        perf = pd.read_csv(os.path.join(mpath, 'perf.tsv'), sep = '\t')
+        perfs.append(perf.loc[1,'worst-case'])
 
-TDIRS = [os.path.join(BASE_TDIR, d, 'seed-00') for d in os.listdir(BASE_TDIR)]
+    TDIRS.append(sds[int(np.argmax(np.asarray(perfs)))])
+
+#TDIRS = [os.path.join(BASE_TDIR, d, 'seed-00') for d in os.listdir(BASE_TDIR)]
 
 sp_ord = ['train', 'val', 'test']
 for TDIR in TDIRS:

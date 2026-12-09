@@ -44,6 +44,9 @@ dev.off()
 pparam <- read.table(PPARAM_F, sep = '\t', header = T)
 seq_df <- local({
     tmp <- read.table(fs[['tpm-seq']], sep = '\t', header = T)
+    # We flip this since the last layer has a negative
+    # kernal weight
+    tmp$pred <- (-1 * tmp$pred)
     tmp[,colnames(tmp) != "tpm"]
 })
 
@@ -63,7 +66,7 @@ svg(file.path(PLOTS_DIR, 'seq-dissection-protparam-SRCC.svg'))
 corr_df <- seq_df[,!(colnames(seq_df) %in% c("gene", "quartile"))]
 pparam_corr <- cor(corr_df, method = 'spearman')[-1 ,1, drop = F]
 colnames(pparam_corr) <- ""
-br  <- seq(-0.5, 0.5, 0.1)
+br  <- seq(-0.8, 0.8, 0.1)
 cls <- rev(hcl.colors(length(br) - 1, palette = "RdBu"))
 pheatmap(
     t(pparam_corr),
@@ -124,7 +127,7 @@ score_mat <- as.matrix(score_df[,sapply(score_df, is.numeric)])
 deeploc_corr <- cor(score_mat, method = 'pearson')[-1 ,1, drop = F]
 colnames(deeploc_corr) <- ""
 svg(file.path(PLOTS_DIR, 'seq-dissection-deeploc-SRCC.svg'))
-br  <- seq(-0.5, 0.5, 0.1)
+br  <- seq(-0.8, 0.8, 0.1)
 cls <- rev(hcl.colors(length(br) - 1, palette = "RdBu"))
 pheatmap(
     t(deeploc_corr),
@@ -208,7 +211,7 @@ subcloc_lfc_mat_ncol <- matrix("black",
                                ncol = ncol(subcloc_lfc_mat))
 subcloc_lfc_mat_ncol[abs(subcloc_lfc_mat) > 0.4] <- "white"
 svg(file.path(PLOTS_DIR, 'seq-dissection-deeploc-q4q1-lfc.svg'))
-br  <- seq(-0.5, 0.5, 0.1)
+br  <- seq(-0.8, 0.8, 0.1)
 cls <- rev(hcl.colors(length(br) - 1, palette = "RdBu"))
 pheatmap(
     subcloc_lfc_mat,

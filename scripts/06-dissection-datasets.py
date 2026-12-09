@@ -17,7 +17,7 @@ import pandas as pd
 
 from promiselib.Utils import readPickle, savePickle, pad_arr
 from promiselib.RunUtils import model_load
-from promiselib.model import PROMISE
+from promiselib.model import PROMISE2
 
 #---------------------------------------#
 # Data setup
@@ -55,8 +55,8 @@ def inps_from_dat(datf):
 
     hla = []
     for gene in datf.gene:
-        hla1 = [float(x) for x in pad_arr(list(hla_dct[gene][:,0]), 3000)]
-        hla2 = [float(x) for x in pad_arr(list(hla_dct[gene][:,1]), 3000)]
+        hla1 = [float(x) for x in pad_arr(list(hla_dct[gene][:,0]), 1000)]
+        hla2 = [float(x) for x in pad_arr(list(hla_dct[gene][:,1]), 1000)]
         hla.append(np.asarray([hla1, hla2]))
 
     inps.append(np.transpose(np.asarray(hla), (0, 2, 1)))
@@ -93,34 +93,59 @@ savePickle(tseq_inps, os.path.join(odir2, 'inputs.pkl'))
 #---------------------------------------#
 # Prediction 
 
-MAX_PROTEIN_LEN = 3000
+MAX_PROTEIN_LEN = 1000
 fbase = f"p{MAX_PROTEIN_LEN}"
 BASE_TDIR = os.path.join(TUNE_RES_DIR, fbase)
-TDIRS0    = [os.path.join(BASE_TDIR, d, 'seed-00') for d in os.listdir(BASE_TDIR)]
+# TDIRS0    = [os.path.join(BASE_TDIR, d, 'seed-00') for d in os.listdir(BASE_TDIR)]
+
+TDIRS0 = []
+for mname in os.listdir(BASE_TDIR):
+    base_mpath = os.path.join(BASE_TDIR, mname)
+    sds = [os.path.join(base_mpath, sd) for sd in os.listdir(base_mpath)]
+    perfs = []
+    for mpath in sds:
+        perf = pd.read_csv(os.path.join(mpath, 'perf.tsv'), sep = '\t')
+        perfs.append(perf.loc[1,'worst-case'])
+
+    TDIRS0.append(sds[int(np.argmax(np.asarray(perfs)))])
 
 
 # We'll only be using the TPM only and
 # Seq only models for dissection
 TDIRS = {
-    [TDIR for TDIR in TDIRS0 if 'txx' in TDIR][0] : odir1,
-    [TDIR for TDIR in TDIRS0 if 'tsx' in TDIR][0] : odir2
+    [TDIR for TDIR in TDIRS0 if 'txxx' in TDIR][0] : odir1,
+    [TDIR for TDIR in TDIRS0 if 'xxse' in TDIR][0] : odir2
 }
 
 DATFS = {
-    [TDIR for TDIR in TDIRS0 if 'txx' in TDIR][0] : tpm_datf,
-    [TDIR for TDIR in TDIRS0 if 'tsx' in TDIR][0] : tseq_datf,
+    [TDIR for TDIR in TDIRS0 if 'txxx' in TDIR][0] : tpm_datf,
+    [TDIR for TDIR in TDIRS0 if 'xxse' in TDIR][0] : tseq_datf,
 }
 
+seq_f = seq_dct = os.path.join(PROJROOT, 'data', 'model-tuning', 'cache', 'seq', 'human-proteome-canonical.seq.pkl')
+seq_dct = readPickle(seq_f)
 for TDIR, pred_odir in TDIRS.items():
     mname = os.path.basename(os.path.dirname(TDIR))
     fs = {f: os.path.join(TDIR, f) for f in os.listdir(TDIR)}
     mod_f = fs['model.keras']
     if os.path.exists(mod_f):
-        mod = model_load(PROMISE, mod_f)
-        res_lst = []
-        res_df   = DATFS[TDIR]
-        pred = mod.predict(readPickle(os.path.join(pred_odir, 'inputs.pkl')))
-        res_df.loc[:,"pred"] = pred[:,0]
+        mod = model_load(PROMISE2, mod_f)
+        if 'xxse' in mname:
+            keys = list(seq_dct.keys())
+            keys.sort()
+            seqinp = np.asarray([seq_dct[k] for k in keys])
+            res = []
+            for i in range(0, seqinp.shape[0], 1000):
+                print(i)
+                st = i
+                ed = i + 1000
+                res.append(mod.seq_procl(seqinp[st:ed,...]).numpy())
+            res_v = np.squeeze(np.concatenate(res, axis = 0))
+            res_df = pd.DataFrame({'gene' : keys, 'pred': res_v})
+        else:
+            res_df   = DATFS[TDIR]
+            pred = mod.predict(readPickle(os.path.join(pred_odir, 'inputs.pkl')))
+            res_df.loc[:,"pred"] = pred[:,0]
         outf = os.path.join(pred_odir, "pred.tsv")
         res_df.to_csv(outf, sep = '\t', index = False)
     else:

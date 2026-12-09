@@ -23,8 +23,8 @@ BASE_OUTPUT_DIR="${PROJROOT}/results/01-ablation-study"
 
 run_model() {
     # Fixed hyperparameters
-    local nmodels=2
-    local max_prot_size=3000
+    local nmodels=3
+    local max_prot_size=1000
     local wsize=50
     local batch_size=256
     local output_dir="${BASE_OUTPUT_DIR}/p${max_prot_size}"
@@ -49,36 +49,46 @@ run_model() {
 
 }
 
-prob_conf="-O gelu64_sigmoid1"
 tpm_conf="-T"
-seq_conf="-S 16 -C gelu64_gelu32 -D 64"
-epi_conf="-F gelu64_gelu32 -E 32"
+len_conf="-L"
+lstm_conf="-C gelu64_gelu16 -D 64"
+seq_conf="-S 8"
+epi_conf="-E"
+
 
 # Full model
-hyper1="${prob_conf} ${tpm_conf} ${seq_conf} ${epi_conf}"
+hyper1="${tpm_conf} ${lstm_conf} ${seq_conf} ${epi_conf}"
 run_model "$hyper1"
 
 # TPM + Seq model
-hyper2="${prob_conf} ${tpm_conf} ${seq_conf}"
+hyper2="${tpm_conf} ${lstm_conf} ${seq_conf}"
 run_model "$hyper2"
 
 # TPM + Epi model
-hyper3="${prob_conf} ${tpm_conf} ${epi_conf}"
+hyper3="${tpm_conf} ${lstm_conf} ${epi_conf}"
 run_model "$hyper3"
 
 # Seq + Epi model
-hyper4="${prob_conf} ${seq_conf} ${epi_conf}"
+hyper4="${lstm_conf} ${seq_conf} ${epi_conf}"
 run_model "$hyper4"
 
-# TPM model
-hyper5="${prob_conf} ${tpm_conf}"
+# TPM + Len model
+hyper5="${tpm_conf} ${len_conf}"
 run_model "$hyper5"
 
-# Seq model
-hyper6="${prob_conf} ${seq_conf}"
+# TPM model
+hyper6="${tpm_conf}"
 run_model "$hyper6"
 
-# Epi model
-hyper7="${prob_conf} ${epi_conf}"
+# Seq model
+hyper7="${lstm_conf} ${seq_conf}"
 run_model "$hyper7"
+ 
+# Epi model
+hyper8="${lstm_conf} ${epi_conf}"
+run_model "$hyper8"
+
+# Length model
+hyper9="${len_conf}"
+run_model "$hyper9"
 

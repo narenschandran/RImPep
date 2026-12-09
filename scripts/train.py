@@ -51,73 +51,73 @@ parser.add_argument(
     help = "Window size for hierarchical LSTM",
     required = True, type = int
 )
-
-# Module activation and associated hyperparameters
 parser.add_argument(
     "-T", "--use_tpm",
-    help = "Train model with TPM module",
+    help = "Train model with the TPM module",
     action = "store_true",
 )
-
 parser.add_argument(
-    "-C", "--seq_annconf",
-    required = False, default = None
+    "-L", "--use_len",
+    help = "Train model with the length module",
+    action = "store_true",
 )
+parser.add_argument(
+    "-E", "--use_epi",
+    help = "Train model with the the epitope module. Also requires -D and -C to be specified",
+    action = "store_true",
+)
+#
+# Module activation and associated hyperparameters
 parser.add_argument(
     "-S", "--seq_embdim",
     required = False, type = int, default = 0
 )
 
-
 parser.add_argument(
-    "-D", "--seq_lstmdim",
-    required = False, type = int, default = 0
-)
-
-
-parser.add_argument(
-    "-E", "--epi_lstmdim",
-    help = "Train model with epitope scanning module (specify hLSTM embdim here to activate)",
+    "-D", "--lstm_dim",
     required = False, type = int, default = 0
 )
 
 parser.add_argument(
-    "-F", "--epi_annconf",
+    "-C", "--lstm_annconf",
     required = False, default = None
 )
 
-parser.add_argument(
-    "-O", "--prob_annconf",
-    help = "Probability computation output layer",
-    required = False, type = str,
-    default = 'gelu64_sigmoid1',
-)
 
 args = parser.parse_args()
 
-
+#
 import numpy  as np
 import pandas as pd
 
-from promiselib.model import PROMISE
-from promiselib.TrainUtils import model_train
+from promiselib.model import PROMISE2
+from promiselib.TrainUtils import model_train, DefaultEarlyStopping
 from promiselib.Utils import readPickle
 
-pkl_fname = 'p3000.pkl'
+import tensorflow as tf
+import keras
+from keras.optimizers import Adam
+
+pkl_fname = 'p1000.pkl'
 pkl_file  = os.path.join(TUNE_DATA_DIR, pkl_fname)
 data = readPickle(pkl_file)
+tr_inp, tr_out = data['train']
+
+val_dat = data['val']
+val_inp, val_out = data['val']
+test_inp, test_out = data['test']
 
 params = {
-    'max_prot_size'    : args.max_prot_len,
-    'wsize'            : args.window_size,
-    'use_tpm'          : args.use_tpm,
-    'seq_embdim'       : args.seq_embdim,
-    'seq_lstmdim'      : args.seq_lstmdim,
-    'seq_annconf'      : args.seq_annconf,
-    'epi_lstmdim'      : args.epi_lstmdim,
-    'epi_annconf'      : args.epi_annconf,
-    'prob_annconf'     : args.prob_annconf,
+    'max_prot_size'   : args.max_prot_len,
+    'wsize'           : args.window_size,
+    'use_tpm'         : args.use_tpm,
+    'use_len'         : args.use_len,
+    'use_epi'         : args.use_epi,
+    'seq_embdim'      : args.seq_embdim,
+    'lstm_dim'        : args.lstm_dim,
+    'lstm_annconf'    : args.lstm_annconf,
 }
+
 
 print("#----------------#")
 print("|Model parameters|")
@@ -127,7 +127,7 @@ for k, v in params.items():
 print("#----------------#")
 
 hist, perf, mod = model_train(
-    modfn          = PROMISE,
+    modfn          = PROMISE2,
     params         = params,
     data           = data,
     seed           = args.seed,
