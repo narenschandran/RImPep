@@ -271,11 +271,26 @@ def seq_process_type2(fasta_file, MAX_SIZE):
     seq_df = fasta_reader(fasta_file)
     keys = []
     vals = []
+    len_vals = []
+    for row in seq_df.itertuples():
+        prot_len = len(row.sequence)
+        if  prot_len <= MAX_SIZE: 
+            keys.append(row.id)
+            vals.append(seq2ind(pad_seq(row.sequence, MAX_SIZE)))
+            len_vals.append(prot_len)
+    return keys, np.asarray(vals), np.asarray(len_vals)
+
+def len_process_type2(fasta_file, MAX_SIZE):
+    seq_df = fasta_reader(fasta_file)
+    keys = []
+    vals = []
     for row in seq_df.itertuples():
         if len(row.sequence) <= MAX_SIZE:
             keys.append(row.id)
-            vals.append(seq2ind(pad_seq(row.sequence, MAX_SIZE)))
+            vals.append(len(row.sequence))
     return keys, np.asarray(vals)
+
+
 
 def pad_seq(x, size):
     slen = len(x)

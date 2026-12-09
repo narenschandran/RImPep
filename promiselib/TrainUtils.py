@@ -7,6 +7,7 @@ import pandas as pd
 
 import tensorflow as tf
 import keras
+from keras.optimizers import Adam
 from keras.callbacks import Callback, EarlyStopping, ModelCheckpoint, TensorBoard
 from keras.losses import BinaryCrossentropy
 
@@ -209,7 +210,7 @@ def model_train(modfn, params, data, seed, base_outdir=None,
     lossfn[0].name = 'bce'
 
     mod = modfn(**params)
-    mod.compile(optimizer="adam", loss=lossfn)
+    mod.compile(optimizer=Adam(learning_rate=0.01), loss=lossfn)
 
     # Setting seed once again before training starts for
     # the sake of safety.
@@ -254,3 +255,39 @@ def model_train(modfn, params, data, seed, base_outdir=None,
     pcols = ['measure', 'train', 'val', 'test', 'worst-case', 'seed']
     print(perf.loc[:,pcols])
     return hist, perf, mod
+
+
+# Loss functions
+
+def contrastive_loss(y_true, y_pred, margin = 3.0, N = 5):
+    '''
+    Will use only the values from y_pred to assess the model performance
+    '''
+
+    # The first N values are expected to be positive,
+    # and the rest negative
+    p = y_pred[..., :N]
+    n = y_pred[..., N:]
+
+    dif = n[..., None, :] - p[..., :, None]
+    difm = dif + margin
+    return tf.keras.ops.mean(tf.nn.softplus(difm))
+    #return tf.reduce_max(difm, axis = [-1, -2])
+    #return tf.reduce_mean(difm)
+
+
+def contrastive_loss_2(y_true, y_pred, margin = 3.0, N = 1):
+    '''
+    Will use only the values from y_pred to assess the model performance
+    '''
+
+    # The first N values are expected to be positive,
+    # and the rest negative
+    p = y_pred[..., :N]
+    n = y_pred[..., N:]
+
+    dif = n[..., None, :] - p[..., :, None]
+    difm = dif + margin
+    return tf.keras.ops.mean(tf.nn.softplus(difm))
+    #return tf.reduce_max(difm, axis = [-1, -2])
+    #return tf.reduce_mean(difm)

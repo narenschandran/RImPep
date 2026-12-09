@@ -236,6 +236,9 @@ class InputFolded_LSTM(tf.keras.layers.Layer):
                  annconf   = 'gelu8_gelu4',
                  embdim    = 0,
                  nfeatures = 1,
+                 dropout   = 0.0,
+                 recurrent_dropout = 0.0,
+                 return_sequences = False,
                  add_last_dim = False,
                  name = "InpFoldLSTM"):
         super().__init__(name = name)
@@ -252,7 +255,9 @@ class InputFolded_LSTM(tf.keras.layers.Layer):
             self.emb_p = False
             self.embl  = tf.identity
 
+        self.return_sequences = return_sequences
         self.annconf   = annconf
+
         self.flatten   = Flatten()
         if self.annconf is not None:
             self.ann_p = True
@@ -264,10 +269,13 @@ class InputFolded_LSTM(tf.keras.layers.Layer):
 
         self.nfeatures = nfeatures
         if self.ann_p:
-            self.last_size = int(re.sub('[A-Za-z]', '', self.annconf.split('_')[-1]))
+            last_seg = self.annconf.split('_')[-1]
+            self.last_size = parse_dense_conf(last_seg)['units']
         else:
             self.last_size = self.wsize * self.nfeatures
 
+        self.dropout = dropout
+        self.recurrent_dropout = recurrent_dropout
 
         self.mask_val  = mask_val
 
@@ -280,7 +288,7 @@ class InputFolded_LSTM(tf.keras.layers.Layer):
         self.mask      = Masking(mask_value = self.hide_val)
 
         # Internal layers
-        self.lstm      = Bidirectional(LSTM(self.lstmdim))
+        self.lstm      = Bidirectional(LSTM(self.lstmdim, dropout = self.dropout, recurrent_dropout = self.recurrent_dropout, return_sequences = self.return_sequences))
 
         # Utility layers
         self.split_vec = SplitVec(f"{self.name}_split_vec", self.size, self.wsize)
@@ -353,6 +361,9 @@ class InputFolded_LSTM(tf.keras.layers.Layer):
 
         return self.lstm(final_emb)
 
+    def compute_output_shape(self, input_shape):
+        return (input_shape[0], self.lstmdim * 2)
+
     def get_config(self):
         return {
             'size'         : self.size,
@@ -363,7 +374,11 @@ class InputFolded_LSTM(tf.keras.layers.Layer):
             'annconf'      : self.annconf,
             'embdim'       : self.embdim,
             'nfeatures'    : self.nfeatures,
+            'dropout'      : self.dropout,
+            'recurrent_dropout' : self.recurrent_dropout,
+            'return_sequences' : self.return_sequences,
             'add_last_dim' : self.add_last_dim,
+
             'name'         : self.name,
         }
 
